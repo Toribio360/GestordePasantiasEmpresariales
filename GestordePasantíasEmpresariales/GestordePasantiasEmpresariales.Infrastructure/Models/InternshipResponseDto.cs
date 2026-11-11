@@ -1,7 +1,6 @@
 ﻿
 using System;
-
-namespace GestordePasantíasEmpresariales.Models.DTOs
+namespace GestordePasantiasEmpresariales.Infrastructure.Models
 {
     public class InternshipResponseDto
     {

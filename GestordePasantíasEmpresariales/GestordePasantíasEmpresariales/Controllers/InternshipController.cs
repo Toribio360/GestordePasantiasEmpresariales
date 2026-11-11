@@ -1,10 +1,9 @@
 ﻿
 
-using GestordePasantíasEmpresariales.Data;
-using GestordePasantíasEmpresariales.Models.Entities;
-using GestordePasantíasEmpresariales.Models.DTOs;
+using GestordePasantiasEmpresariales.Domain.Entities;
+using GestordePasantiasEmpresariales.Domain.Repository;
+using GestordePasantiasEmpresariales.Infrastructure.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace GestordePasantíasEmpresariales.Controllers
 {
@@ -12,61 +11,62 @@ namespace GestordePasantíasEmpresariales.Controllers
     [Route("api/[controller]")]
     public class InternshipController : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IInternshipRepository _internshipRepository;
+        private readonly IStudentRepository _studentRepository;
 
-        public InternshipController(ApplicationDbContext context)
+        public InternshipController(
+            IInternshipRepository internshipRepository,
+            IStudentRepository studentRepository)
         {
-            _context = context;
+            _internshipRepository = internshipRepository;
+            _studentRepository = studentRepository;
         }
 
         // GET: api/Internship
         [HttpGet]
         public async Task<ActionResult<IEnumerable<InternshipResponseDto>>> GetAll()
         {
-            var internships = await _context.Internships
-                .AsNoTracking()
-                .Select(i => new InternshipResponseDto
-                {
-                    InternshipId = i.InternshipId,
-                    Title = i.Title,
-                    Description = i.Description,
-                    StartDate = i.StartDate,
-                    EndDate = i.EndDate,
-                    StudentId = i.StudentId,
-                    StudentName = i.Student != null
-                        ? i.Student.Name + " " + i.Student.Lastname
-                        : string.Empty
-                })
-                .ToListAsync();
+            var internships = await _internshipRepository.GetAllAsync();
 
-            return Ok(internships);
+            var response = internships.Select(i => new InternshipResponseDto
+            {
+                InternshipId = i.InternshipId,
+                Title = i.Title,
+                Description = i.Description,
+                StartDate = i.StartDate,
+                EndDate = i.EndDate,
+                StudentId = i.StudentId,
+                StudentName = i.Student != null
+                    ? $"{i.Student.Name} {i.Student.Lastname}"
+                    : string.Empty
+            }).ToList();
+
+            return Ok(response);
         }
 
         // GET: api/Internship/1
         [HttpGet("{id}")]
         public async Task<ActionResult<InternshipResponseDto>> GetById(int id)
         {
-            var internship = await _context.Internships
-                .AsNoTracking()
-                .Where(i => i.InternshipId == id)
-                .Select(i => new InternshipResponseDto
-                {
-                    InternshipId = i.InternshipId,
-                    Title = i.Title,
-                    Description = i.Description,
-                    StartDate = i.StartDate,
-                    EndDate = i.EndDate,
-                    StudentId = i.StudentId,
-                    StudentName = i.Student != null
-                        ? i.Student.Name + " " + i.Student.Lastname
-                        : string.Empty
-                })
-                .FirstOrDefaultAsync();
+            var internship = await _internshipRepository.GetByIdAsync(id);
 
             if (internship == null)
                 return NotFound();
 
-            return Ok(internship);
+            var response = new InternshipResponseDto
+            {
+                InternshipId = internship.InternshipId,
+                Title = internship.Title,
+                Description = internship.Description,
+                StartDate = internship.StartDate,
+                EndDate = internship.EndDate,
+                StudentId = internship.StudentId,
+                StudentName = internship.Student != null
+                    ? $"{internship.Student.Name} {internship.Student.Lastname}"
+                    : string.Empty
+            };
+
+            return Ok(response);
         }
 
         // POST: api/Internship
@@ -87,8 +87,7 @@ namespace GestordePasantíasEmpresariales.Controllers
                     "EndDate cannot be earlier than StartDate.");
             }
 
-            var student = await _context.Students
-                .FirstOrDefaultAsync(s => s.StudentId == dto.StudentId);
+            var student = await _studentRepository.GetByIdAsync(dto.StudentId);
 
             if (student == null)
                 return BadRequest("The specified student does not exist.");
@@ -103,8 +102,7 @@ namespace GestordePasantíasEmpresariales.Controllers
                 IsActive = true
             };
 
-            _context.Internships.Add(internship);
-            await _context.SaveChangesAsync();
+            await _internshipRepository.AddAsync(internship);
 
             var response = new InternshipResponseDto
             {
@@ -130,8 +128,7 @@ namespace GestordePasantíasEmpresariales.Controllers
             int id,
             UpdateInternshipDto dto)
         {
-            var existing = await _context.Internships
-                .FirstOrDefaultAsync(i => i.InternshipId == id);
+            var existing = await _internshipRepository.GetByIdAsync(id);
 
             if (existing == null)
                 return NotFound();
@@ -149,10 +146,9 @@ namespace GestordePasantíasEmpresariales.Controllers
                     "EndDate cannot be earlier than StartDate.");
             }
 
-            var studentExists = await _context.Students
-                .AnyAsync(s => s.StudentId == dto.StudentId);
+            var student = await _studentRepository.GetByIdAsync(dto.StudentId);
 
-            if (!studentExists)
+            if (student == null)
                 return BadRequest("The specified student does not exist.");
 
             existing.Title = dto.Title;
@@ -162,7 +158,7 @@ namespace GestordePasantíasEmpresariales.Controllers
             existing.StudentId = dto.StudentId;
             existing.IsActive = dto.IsActive;
 
-            await _context.SaveChangesAsync();
+            await _internshipRepository.UpdateAsync(existing);
 
             return NoContent();
         }
@@ -171,14 +167,12 @@ namespace GestordePasantíasEmpresariales.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var existing = await _context.Internships
-                .FirstOrDefaultAsync(i => i.InternshipId == id);
+            var existing = await _internshipRepository.GetByIdAsync(id);
 
             if (existing == null)
                 return NotFound();
 
-            _context.Internships.Remove(existing);
-            await _context.SaveChangesAsync();
+            await _internshipRepository.DeleteAsync(id);
 
             return NoContent();
         }

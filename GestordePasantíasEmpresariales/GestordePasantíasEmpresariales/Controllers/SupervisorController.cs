@@ -1,8 +1,8 @@
 ﻿
+
+using GestordePasantiasEmpresariales.Domain.Entities;
+using GestordePasantiasEmpresariales.Domain.Repository;
 using Microsoft.AspNetCore.Mvc;
-using GestordePasantíasEmpresariales.Models.Entities;
-using System.Linq;
-using System.Collections.Generic;
 
 namespace GestordePasantíasEmpresariales.Controllers
 {
@@ -10,33 +10,39 @@ namespace GestordePasantíasEmpresariales.Controllers
     [Route("api/[controller]")]
     public class SupervisorController : ControllerBase
     {
-        private static readonly List<Supervisor> _supervisors = new();
+        private readonly ISupervisorRepository _supervisorRepository;
+
+        public SupervisorController(
+            ISupervisorRepository supervisorRepository)
+        {
+            _supervisorRepository = supervisorRepository;
+        }
 
         // GET: api/Supervisor
         [HttpGet]
-        public ActionResult<IEnumerable<Supervisor>> GetAll()
+        public async Task<ActionResult<IEnumerable<Supervisor>>> GetAll()
         {
-            return Ok(_supervisors);
+            var supervisors = await _supervisorRepository.GetAllAsync();
+
+            return Ok(supervisors);
         }
 
         // GET: api/Supervisor/1
         [HttpGet("{id}")]
-        public ActionResult<Supervisor> GetById(int id)
+        public async Task<ActionResult<Supervisor>> GetById(int id)
         {
-            var supervisor = _supervisors
-                .FirstOrDefault(s => s.SupervisorId == id);
+            var supervisor = await _supervisorRepository.GetByIdAsync(id);
 
             if (supervisor == null)
-            {
                 return NotFound();
-            }
 
             return Ok(supervisor);
         }
 
         // POST: api/Supervisor
         [HttpPost]
-        public ActionResult<Supervisor> Create(Supervisor supervisor)
+        public async Task<ActionResult<Supervisor>> Create(
+            Supervisor supervisor)
         {
             if (supervisor == null ||
                 string.IsNullOrWhiteSpace(supervisor.Name) ||
@@ -48,14 +54,9 @@ namespace GestordePasantíasEmpresariales.Controllers
                 );
             }
 
-            int newId = _supervisors.Any()
-                ? _supervisors.Max(s => s.SupervisorId) + 1
-                : 1;
-
-            supervisor.SupervisorId = newId;
             supervisor.IsActive = true;
 
-            _supervisors.Add(supervisor);
+            await _supervisorRepository.AddAsync(supervisor);
 
             return CreatedAtAction(
                 nameof(GetById),
@@ -66,9 +67,12 @@ namespace GestordePasantíasEmpresariales.Controllers
 
         // PUT: api/Supervisor/1
         [HttpPut("{id}")]
-        public IActionResult Update(int id, Supervisor supervisor)
+        public async Task<IActionResult> Update(
+            int id,
+            Supervisor supervisor)
         {
-            if (string.IsNullOrWhiteSpace(supervisor.Name) ||
+            if (supervisor == null ||
+                string.IsNullOrWhiteSpace(supervisor.Name) ||
                 string.IsNullOrWhiteSpace(supervisor.Lastname) ||
                 string.IsNullOrWhiteSpace(supervisor.Email))
             {
@@ -77,13 +81,10 @@ namespace GestordePasantíasEmpresariales.Controllers
                 );
             }
 
-            var existing = _supervisors
-                .FirstOrDefault(s => s.SupervisorId == id);
+            var existing = await _supervisorRepository.GetByIdAsync(id);
 
             if (existing == null)
-            {
                 return NotFound();
-            }
 
             existing.Name = supervisor.Name;
             existing.Lastname = supervisor.Lastname;
@@ -94,22 +95,21 @@ namespace GestordePasantíasEmpresariales.Controllers
             existing.HireDate = supervisor.HireDate;
             existing.IsActive = supervisor.IsActive;
 
+            await _supervisorRepository.UpdateAsync(existing);
+
             return NoContent();
         }
 
         // DELETE: api/Supervisor/1
         [HttpDelete("{id}")]
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var existing = _supervisors
-                .FirstOrDefault(s => s.SupervisorId == id);
+            var existing = await _supervisorRepository.GetByIdAsync(id);
 
             if (existing == null)
-            {
                 return NotFound();
-            }
 
-            _supervisors.Remove(existing);
+            await _supervisorRepository.DeleteAsync(id);
 
             return NoContent();
         }

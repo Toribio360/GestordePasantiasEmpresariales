@@ -1,30 +1,23 @@
 ﻿
 using System;
 using System.ComponentModel.DataAnnotations;
-
-namespace GestordePasantíasEmpresariales.Models.Entities
+namespace GestordePasantiasEmpresariales.Infrastructure.Models
 {
-    public class Internship
+    public class CreateInternshipDto
     {
-        public int InternshipId { get; set; }
-
         [Required]
-        [StringLength(150)]
+        [StringLength(150, MinimumLength = 3)]
         public string Title { get; set; } = string.Empty;
 
         [StringLength(500)]
         public string Description { get; set; } = string.Empty;
 
+        [Required]
         public DateTime StartDate { get; set; }
 
         public DateTime? EndDate { get; set; }
 
-        public bool IsActive { get; set; } = true;
-
-        // Clave foránea
+        [Range(1, int.MaxValue)]
         public int StudentId { get; set; }
-
-       
-        public Student? Student { get; set; }
     }
 }

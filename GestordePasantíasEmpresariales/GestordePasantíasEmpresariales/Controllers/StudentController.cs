@@ -1,10 +1,10 @@
 ﻿
 
-using GestordePasantíasEmpresariales.Data;
-using GestordePasantíasEmpresariales.Models.Entities;
-using GestordePasantíasEmpresariales.Models.ModelsDTOS;
+
+using GestordePasantiasEmpresariales.Domain.Entities;
+using GestordePasantiasEmpresariales.Domain.Repository;
+using GestordePasantiasEmpresariales.Infrastructure.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace GestordePasantíasEmpresariales.Controllers
 {
@@ -12,57 +12,54 @@ namespace GestordePasantíasEmpresariales.Controllers
     [Route("api/[controller]")]
     public class StudentController : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IStudentRepository _studentRepository;
 
-        public StudentController(ApplicationDbContext context)
+        public StudentController(IStudentRepository studentRepository)
         {
-            _context = context;
+            _studentRepository = studentRepository;
         }
 
         // GET: api/Student
         [HttpGet]
         public async Task<ActionResult<IEnumerable<StudentResponseDto>>> GetAll()
         {
-            var students = await _context.Students
-                .AsNoTracking()
-                .Select(s => new StudentResponseDto
-                {
-                    StudentId = s.StudentId,
-                    Name = s.Name,
-                    Lastname = s.Lastname,
-                    Email = s.Email,
-                    PhoneNumber = s.PhoneNumber,
-                    Address = s.Address,
-                    IsActive = s.IsActive
-                })
-                .ToListAsync();
+            var students = await _studentRepository.GetAllAsync();
 
-            return Ok(students);
+            var response = students.Select(s => new StudentResponseDto
+            {
+                StudentId = s.StudentId,
+                Name = s.Name,
+                Lastname = s.Lastname,
+                Email = s.Email,
+                PhoneNumber = s.PhoneNumber,
+                Address = s.Address,
+                IsActive = s.IsActive
+            });
+
+            return Ok(response);
         }
 
         // GET: api/Student/1
         [HttpGet("{id}")]
         public async Task<ActionResult<StudentResponseDto>> GetById(int id)
         {
-            var student = await _context.Students
-                .AsNoTracking()
-                .Where(s => s.StudentId == id)
-                .Select(s => new StudentResponseDto
-                {
-                    StudentId = s.StudentId,
-                    Name = s.Name,
-                    Lastname = s.Lastname,
-                    Email = s.Email,
-                    PhoneNumber = s.PhoneNumber,
-                    Address = s.Address,
-                    IsActive = s.IsActive
-                })
-                .FirstOrDefaultAsync();
+            var student = await _studentRepository.GetByIdAsync(id);
 
             if (student == null)
                 return NotFound();
 
-            return Ok(student);
+            var response = new StudentResponseDto
+            {
+                StudentId = student.StudentId,
+                Name = student.Name,
+                Lastname = student.Lastname,
+                Email = student.Email,
+                PhoneNumber = student.PhoneNumber,
+                Address = student.Address,
+                IsActive = student.IsActive
+            };
+
+            return Ok(response);
         }
 
         // POST: api/Student
@@ -74,14 +71,13 @@ namespace GestordePasantíasEmpresariales.Controllers
             {
                 Name = dto.Name,
                 Lastname = dto.Lastname,
-                Email = dto.Email,
-                PhoneNumber = dto.PhoneNumber,
-                Address = dto.Address,
+                Email = dto.Email ?? string.Empty,
+                PhoneNumber = dto.PhoneNumber ?? string.Empty,
+                Address = dto.Address ?? string.Empty,
                 IsActive = true
             };
 
-            _context.Students.Add(student);
-            await _context.SaveChangesAsync();
+            await _studentRepository.AddAsync(student);
 
             var response = new StudentResponseDto
             {
@@ -107,20 +103,19 @@ namespace GestordePasantíasEmpresariales.Controllers
             int id,
             UpdateStudentDto dto)
         {
-            var existing = await _context.Students
-                .FirstOrDefaultAsync(s => s.StudentId == id);
+            var existing = await _studentRepository.GetByIdAsync(id);
 
             if (existing == null)
                 return NotFound();
 
             existing.Name = dto.Name;
             existing.Lastname = dto.Lastname;
-            existing.Email = dto.Email;
-            existing.PhoneNumber = dto.PhoneNumber;
-            existing.Address = dto.Address;
+            existing.Email = dto.Email ?? string.Empty;
+            existing.PhoneNumber = dto.PhoneNumber ?? string.Empty;
+            existing.Address = dto.Address ?? string.Empty;
             existing.IsActive = dto.IsActive;
 
-            await _context.SaveChangesAsync();
+            await _studentRepository.UpdateAsync(existing);
 
             return NoContent();
         }
@@ -129,14 +124,12 @@ namespace GestordePasantíasEmpresariales.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var existing = await _context.Students
-                .FirstOrDefaultAsync(s => s.StudentId == id);
+            var existing = await _studentRepository.GetByIdAsync(id);
 
             if (existing == null)
                 return NotFound();
 
-            _context.Students.Remove(existing);
-            await _context.SaveChangesAsync();
+            await _studentRepository.DeleteAsync(id);
 
             return NoContent();
         }

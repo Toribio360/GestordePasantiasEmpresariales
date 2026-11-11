@@ -2,7 +2,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace GestordePasantíasEmpresariales.Models.DTOs
+namespace GestordePasantiasEmpresariales.Infrastructure.Models
 {
     public class UpdateInternshipDto
     {

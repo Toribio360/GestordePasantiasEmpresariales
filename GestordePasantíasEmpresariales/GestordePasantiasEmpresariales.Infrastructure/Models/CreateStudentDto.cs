@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
-
-namespace GestordePasantíasEmpresariales.Models.ModelsDTOS
+namespace GestordePasantiasEmpresariales.Infrastructure.Models
 {
     public class CreateStudentDto
     {

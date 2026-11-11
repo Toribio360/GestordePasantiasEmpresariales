@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="GestordePasantiasEmpresariales.Domain/GestordePasantiasEmpresariales.Domain.csproj" />
+  <Project Path="GestordePasantiasEmpresariales.Infrastructure/GestordePasantiasEmpresariales.Infrastructure.csproj" />
   <Project Path="GestordePasantíasEmpresariales/GestordePasantíasEmpresariales.csproj" />
 </Solution>

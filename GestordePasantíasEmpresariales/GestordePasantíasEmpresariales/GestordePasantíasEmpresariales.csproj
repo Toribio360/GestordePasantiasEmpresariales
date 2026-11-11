@@ -21,4 +21,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\GestordePasantiasEmpresariales.Domain\GestordePasantiasEmpresariales.Domain.csproj" />
+    <ProjectReference Include="..\GestordePasantiasEmpresariales.Infrastructure\GestordePasantiasEmpresariales.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>
