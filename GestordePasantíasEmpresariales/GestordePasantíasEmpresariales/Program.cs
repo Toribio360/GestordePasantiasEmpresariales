@@ -3,7 +3,10 @@
 using GestordePasantiasEmpresariales.Domain.Repository;
 using GestordePasantiasEmpresariales.Infrastructure.Context;
 using GestordePasantiasEmpresariales.Infrastructure.Repositories;
+using GestordePasantiasEmpresariales.Application.Contract;
+using GestordePasantiasEmpresariales.Application.Services;
 using Microsoft.EntityFrameworkCore;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +21,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
 builder.Services.AddScoped<IInternshipRepository, InternshipRepository>();
 builder.Services.AddScoped<ISupervisorRepository, SupervisorRepository>();
+
+// Registrar servicios de Application
+builder.Services.AddScoped<IStudentService, StudentService>();
+
+builder.Services.AddScoped<IInternshipService, InternshipService>();
+builder.Services.AddScoped<ISupervisorService, SupervisorService>();
 
 // Configuración de controladores y Swagger
 builder.Services.AddControllers();

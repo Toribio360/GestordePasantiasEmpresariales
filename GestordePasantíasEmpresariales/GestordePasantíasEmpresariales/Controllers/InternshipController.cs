@@ -1,8 +1,8 @@
 ﻿
 
-using GestordePasantiasEmpresariales.Domain.Entities;
-using GestordePasantiasEmpresariales.Domain.Repository;
-using GestordePasantiasEmpresariales.Infrastructure.Models;
+using System.ComponentModel.DataAnnotations;
+using GestordePasantiasEmpresariales.Application.Contract;
+using GestordePasantiasEmpresariales.Application.Dtos.Internship;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GestordePasantíasEmpresariales.Controllers
@@ -11,170 +11,108 @@ namespace GestordePasantíasEmpresariales.Controllers
     [Route("api/[controller]")]
     public class InternshipController : ControllerBase
     {
-        private readonly IInternshipRepository _internshipRepository;
-        private readonly IStudentRepository _studentRepository;
+        private readonly IInternshipService _internshipService;
 
         public InternshipController(
-            IInternshipRepository internshipRepository,
-            IStudentRepository studentRepository)
+            IInternshipService internshipService)
         {
-            _internshipRepository = internshipRepository;
-            _studentRepository = studentRepository;
+            _internshipService = internshipService;
         }
 
         // GET: api/Internship
         [HttpGet]
         public async Task<ActionResult<IEnumerable<InternshipResponseDto>>> GetAll()
         {
-            var internships = await _internshipRepository.GetAllAsync();
+            var internships = await _internshipService.GetAllAsync();
 
-            var response = internships.Select(i => new InternshipResponseDto
-            {
-                InternshipId = i.InternshipId,
-                Title = i.Title,
-                Description = i.Description,
-                StartDate = i.StartDate,
-                EndDate = i.EndDate,
-                StudentId = i.StudentId,
-                StudentName = i.Student != null
-                    ? $"{i.Student.Name} {i.Student.Lastname}"
-                    : string.Empty
-            }).ToList();
-
-            return Ok(response);
+            return Ok(internships);
         }
 
         // GET: api/Internship/1
         [HttpGet("{id}")]
         public async Task<ActionResult<InternshipResponseDto>> GetById(int id)
         {
-            var internship = await _internshipRepository.GetByIdAsync(id);
-
-            if (internship == null)
-                return NotFound();
-
-            var response = new InternshipResponseDto
+            try
             {
-                InternshipId = internship.InternshipId,
-                Title = internship.Title,
-                Description = internship.Description,
-                StartDate = internship.StartDate,
-                EndDate = internship.EndDate,
-                StudentId = internship.StudentId,
-                StudentName = internship.Student != null
-                    ? $"{internship.Student.Name} {internship.Student.Lastname}"
-                    : string.Empty
-            };
+                var internship = await _internshipService.GetByIdAsync(id);
 
-            return Ok(response);
+                if (internship == null)
+                    return NotFound("La pasantía no existe.");
+
+                return Ok(internship);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // POST: api/Internship
         [HttpPost]
         public async Task<ActionResult<InternshipResponseDto>> Create(
-            CreateInternshipDto dto)
+            [FromBody] CreateInternshipDto dto)
         {
-            if (string.IsNullOrWhiteSpace(dto.Title))
-                return BadRequest("Title is required.");
-
-            if (dto.StartDate == default)
-                return BadRequest("StartDate is required.");
-
-            if (dto.EndDate.HasValue &&
-                dto.EndDate.Value < dto.StartDate)
+            try
             {
-                return BadRequest(
-                    "EndDate cannot be earlier than StartDate.");
+                var internship = await _internshipService.CreateAsync(dto);
+
+                return CreatedAtAction(
+                    nameof(GetById),
+                    new { id = internship.InternshipId },
+                    internship);
             }
-
-            var student = await _studentRepository.GetByIdAsync(dto.StudentId);
-
-            if (student == null)
-                return BadRequest("The specified student does not exist.");
-
-            var internship = new Internship
+            catch (ValidationException ex)
             {
-                Title = dto.Title,
-                Description = dto.Description,
-                StartDate = dto.StartDate,
-                EndDate = dto.EndDate,
-                StudentId = dto.StudentId,
-                IsActive = true
-            };
-
-            await _internshipRepository.AddAsync(internship);
-
-            var response = new InternshipResponseDto
+                return BadRequest(ex.Message);
+            }
+            catch (ArgumentException ex)
             {
-                InternshipId = internship.InternshipId,
-                Title = internship.Title,
-                Description = internship.Description,
-                StartDate = internship.StartDate,
-                EndDate = internship.EndDate,
-                StudentId = internship.StudentId,
-                StudentName = $"{student.Name} {student.Lastname}"
-            };
-
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = internship.InternshipId },
-                response
-            );
+                return BadRequest(ex.Message);
+            }
         }
 
         // PUT: api/Internship/1
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(
             int id,
-            UpdateInternshipDto dto)
+            [FromBody] UpdateInternshipDto dto)
         {
-            var existing = await _internshipRepository.GetByIdAsync(id);
-
-            if (existing == null)
-                return NotFound();
-
-            if (string.IsNullOrWhiteSpace(dto.Title))
-                return BadRequest("Title is required.");
-
-            if (dto.StartDate == default)
-                return BadRequest("StartDate is required.");
-
-            if (dto.EndDate.HasValue &&
-                dto.EndDate.Value < dto.StartDate)
+            try
             {
-                return BadRequest(
-                    "EndDate cannot be earlier than StartDate.");
+                var updated = await _internshipService.UpdateAsync(id, dto);
+
+                if (!updated)
+                    return NotFound("La pasantía no existe.");
+
+                return NoContent();
             }
-
-            var student = await _studentRepository.GetByIdAsync(dto.StudentId);
-
-            if (student == null)
-                return BadRequest("The specified student does not exist.");
-
-            existing.Title = dto.Title;
-            existing.Description = dto.Description;
-            existing.StartDate = dto.StartDate;
-            existing.EndDate = dto.EndDate;
-            existing.StudentId = dto.StudentId;
-            existing.IsActive = dto.IsActive;
-
-            await _internshipRepository.UpdateAsync(existing);
-
-            return NoContent();
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // DELETE: api/Internship/1
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var existing = await _internshipRepository.GetByIdAsync(id);
+            try
+            {
+                var deleted = await _internshipService.DeleteAsync(id);
 
-            if (existing == null)
-                return NotFound();
+                if (!deleted)
+                    return NotFound("La pasantía no existe.");
 
-            await _internshipRepository.DeleteAsync(id);
-
-            return NoContent();
+                return NoContent();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }

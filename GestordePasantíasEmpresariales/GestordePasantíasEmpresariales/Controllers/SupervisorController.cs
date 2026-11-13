@@ -1,7 +1,8 @@
 ﻿
 
-using GestordePasantiasEmpresariales.Domain.Entities;
-using GestordePasantiasEmpresariales.Domain.Repository;
+using System.ComponentModel.DataAnnotations;
+using GestordePasantiasEmpresariales.Application.Contract;
+using GestordePasantiasEmpresariales.Application.Dtos.Supervisor;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GestordePasantíasEmpresariales.Controllers
@@ -10,108 +11,108 @@ namespace GestordePasantíasEmpresariales.Controllers
     [Route("api/[controller]")]
     public class SupervisorController : ControllerBase
     {
-        private readonly ISupervisorRepository _supervisorRepository;
+        private readonly ISupervisorService _supervisorService;
 
         public SupervisorController(
-            ISupervisorRepository supervisorRepository)
+            ISupervisorService supervisorService)
         {
-            _supervisorRepository = supervisorRepository;
+            _supervisorService = supervisorService;
         }
 
         // GET: api/Supervisor
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Supervisor>>> GetAll()
+        public async Task<ActionResult<IEnumerable<SupervisorResponseDto>>> GetAll()
         {
-            var supervisors = await _supervisorRepository.GetAllAsync();
+            var supervisors = await _supervisorService.GetAllAsync();
 
             return Ok(supervisors);
         }
 
         // GET: api/Supervisor/1
         [HttpGet("{id}")]
-        public async Task<ActionResult<Supervisor>> GetById(int id)
+        public async Task<ActionResult<SupervisorResponseDto>> GetById(int id)
         {
-            var supervisor = await _supervisorRepository.GetByIdAsync(id);
+            try
+            {
+                var supervisor = await _supervisorService.GetByIdAsync(id);
 
-            if (supervisor == null)
-                return NotFound();
+                if (supervisor == null)
+                    return NotFound("El supervisor no existe.");
 
-            return Ok(supervisor);
+                return Ok(supervisor);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // POST: api/Supervisor
         [HttpPost]
-        public async Task<ActionResult<Supervisor>> Create(
-            Supervisor supervisor)
+        public async Task<ActionResult<SupervisorResponseDto>> Create(
+            [FromBody] CreateSupervisorDto dto)
         {
-            if (supervisor == null ||
-                string.IsNullOrWhiteSpace(supervisor.Name) ||
-                string.IsNullOrWhiteSpace(supervisor.Lastname) ||
-                string.IsNullOrWhiteSpace(supervisor.Email))
+            try
             {
-                return BadRequest(
-                    "Name, Lastname and Email are required."
-                );
+                var supervisor = await _supervisorService.CreateAsync(dto);
+
+                return CreatedAtAction(
+                    nameof(GetById),
+                    new { id = supervisor.SupervisorId },
+                    supervisor);
             }
-
-            supervisor.IsActive = true;
-
-            await _supervisorRepository.AddAsync(supervisor);
-
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = supervisor.SupervisorId },
-                supervisor
-            );
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // PUT: api/Supervisor/1
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(
             int id,
-            Supervisor supervisor)
+            [FromBody] UpdateSupervisorDto dto)
         {
-            if (supervisor == null ||
-                string.IsNullOrWhiteSpace(supervisor.Name) ||
-                string.IsNullOrWhiteSpace(supervisor.Lastname) ||
-                string.IsNullOrWhiteSpace(supervisor.Email))
+            try
             {
-                return BadRequest(
-                    "Name, Lastname and Email are required."
-                );
+                var updated = await _supervisorService.UpdateAsync(id, dto);
+
+                if (!updated)
+                    return NotFound("El supervisor no existe.");
+
+                return NoContent();
             }
-
-            var existing = await _supervisorRepository.GetByIdAsync(id);
-
-            if (existing == null)
-                return NotFound();
-
-            existing.Name = supervisor.Name;
-            existing.Lastname = supervisor.Lastname;
-            existing.Email = supervisor.Email;
-            existing.PhoneNumber = supervisor.PhoneNumber;
-            existing.CompanyId = supervisor.CompanyId;
-            existing.Position = supervisor.Position;
-            existing.HireDate = supervisor.HireDate;
-            existing.IsActive = supervisor.IsActive;
-
-            await _supervisorRepository.UpdateAsync(existing);
-
-            return NoContent();
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // DELETE: api/Supervisor/1
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var existing = await _supervisorRepository.GetByIdAsync(id);
+            try
+            {
+                var deleted = await _supervisorService.DeleteAsync(id);
 
-            if (existing == null)
-                return NotFound();
+                if (!deleted)
+                    return NotFound("El supervisor no existe.");
 
-            await _supervisorRepository.DeleteAsync(id);
-
-            return NoContent();
+                return NoContent();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }

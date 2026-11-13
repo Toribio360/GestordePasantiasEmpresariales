@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\GestordePasantiasEmpresariales.Application\GestordePasantiasEmpresariales.Application.csproj" />
     <ProjectReference Include="..\GestordePasantiasEmpresariales.Domain\GestordePasantiasEmpresariales.Domain.csproj" />
     <ProjectReference Include="..\GestordePasantiasEmpresariales.Infrastructure\GestordePasantiasEmpresariales.Infrastructure.csproj" />
   </ItemGroup>
