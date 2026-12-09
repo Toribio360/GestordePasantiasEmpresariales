@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components.Web;
+﻿using GestordePasantiasEmpresariales.Frontend.Services;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using GestordePasantiasEmpresariales.Frontend;
 
@@ -12,4 +13,10 @@ builder.Services.AddScoped(sp => new HttpClient
     BaseAddress = new Uri("https://localhost:7079/")
 });
 
+builder.Services.AddScoped<StudentApiService>();
+
+builder.Services.AddScoped<InternshipApiService>();
+
 await builder.Build().RunAsync();
+
+

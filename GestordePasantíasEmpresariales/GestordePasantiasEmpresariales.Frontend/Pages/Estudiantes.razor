@@ -1,12 +1,429 @@
 ﻿@page "/estudiantes"
+@using GestordePasantiasEmpresariales.Frontend.Models
+@using GestordePasantiasEmpresariales.Frontend.Services
+@inject StudentApiService StudentService
+@inject Microsoft.JSInterop.IJSRuntime JS
+@using Microsoft.JSInterop
 
 <PageTitle>Estudiantes - SGPE</PageTitle>
 
-<h1>Gestion de estudiantes</h1>
+<div class="dashboard-heading">
+    <div>
+        <h1>Gestion de estudiantes</h1>
+        <p>Registro y administracion de estudiantes.</p>
+    </div>
+
+    <button class="btn btn-primary"
+            disabled="@procesando"
+            @onclick="Nuevo">
+        + Nuevo estudiante
+    </button>
+</div>
+
+<div class="module-stats">
+
+    <div class="stat-card blue-card">
+        <div class="stat-label">Total estudiantes</div>
+        <div class="stat-number">@estudiantes.Count</div>
+    </div>
+
+    <div class="stat-card green-card">
+        <div class="stat-label">Activos</div>
+        <div class="stat-number">
+            @estudiantes.Count(x => x.IsActive)
+        </div>
+    </div>
+
+    <div class="stat-card purple-card">
+        <div class="stat-label">Inactivos</div>
+        <div class="stat-number">
+            @estudiantes.Count(x => !x.IsActive)
+        </div>
+    </div>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert alert-success">
+        @mensaje
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+@if (mostrarFormulario)
+{
+    <div class="dashboard-panel">
+
+        <h4>
+            @(editando ? "Editar estudiante" : "Registrar estudiante")
+        </h4>
+
+        <EditForm Model="@formulario"
+                  OnValidSubmit="Guardar">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-6">
+                    <label class="form-label">Nombre *</label>
+                    <InputText class="form-control"
+                               @bind-Value="formulario.Name" />
+                    <ValidationMessage For="@(() => formulario.Name)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Apellido *</label>
+                    <InputText class="form-control"
+                               @bind-Value="formulario.Lastname" />
+                    <ValidationMessage For="@(() => formulario.Lastname)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Correo electronico</label>
+                    <InputText type="email"
+                               class="form-control"
+                               @bind-Value="formulario.Email" />
+                    <ValidationMessage For="@(() => formulario.Email)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Telefono</label>
+                    <InputText class="form-control"
+                               @bind-Value="formulario.PhoneNumber" />
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Direccion</label>
+                    <InputText class="form-control"
+                               @bind-Value="formulario.Address" />
+                </div>
+
+                @if (editando)
+                {
+                    <div class="col-12">
+                        <div class="form-check">
+                            <InputCheckbox class="form-check-input"
+                                           @bind-Value="formulario.IsActive" />
+
+                            <label class="form-check-label">
+                                Estudiante activo
+                            </label>
+                        </div>
+                    </div>
+                }
+
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        disabled="@procesando">
+                    @(procesando ? "Guardando..." : "Guardar estudiante")
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        disabled="@procesando"
+                        @onclick="Cancelar">
+                    Cancelar
+                </button>
+
+            </div>
+
+        </EditForm>
+
+    </div>
+}
 
 <div class="dashboard-panel">
-    <p>Modulo de registro y administracion de estudiantes.</p>
-    <div class="alert alert-info">
-        Modulo en desarrollo.
+
+    <div class="module-toolbar">
+
+        <h4 class="mb-0">Listado de estudiantes</h4>
+
+        <div class="d-flex gap-2 flex-wrap">
+
+            <input class="form-control module-search"
+                   placeholder="Buscar estudiante..."
+                   @bind="busqueda"
+                   @bind:event="oninput" />
+
+            <button class="btn btn-outline-primary"
+                    disabled="@procesando"
+                    @onclick="Actualizar">
+                Actualizar
+            </button>
+
+        </div>
+
     </div>
+
+    @if (procesando)
+    {
+        <p class="text-secondary mt-3">
+            Procesando informacion...
+        </p>
+    }
+
+    <div class="table-responsive mt-3">
+
+        <table class="table table-hover align-middle sgpe-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre completo</th>
+                    <th>Correo</th>
+                    <th>Telefono</th>
+                    <th>Direccion</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var estudiante in EstudiantesFiltrados)
+                {
+                    <tr>
+
+                        <td>@estudiante.StudentId</td>
+
+                        <td>
+                            <strong>
+                                @estudiante.Name @estudiante.Lastname
+                            </strong>
+                        </td>
+
+                        <td>@estudiante.Email</td>
+
+                        <td>@estudiante.PhoneNumber</td>
+
+                        <td>@estudiante.Address</td>
+
+                        <td>
+                            @if (estudiante.IsActive)
+                            {
+                                <span class="status-active">
+                                    Activo
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="status-inactive">
+                                    Inactivo
+                                </span>
+                            }
+                        </td>
+
+                        <td>
+                            <div class="d-flex gap-2">
+
+                                <button class="btn btn-sm btn-outline-primary"
+                                        disabled="@procesando"
+                                        @onclick="() => Editar(estudiante)">
+                                    Editar
+                                </button>
+
+                                <button class="btn btn-sm btn-outline-danger"
+                                        disabled="@procesando"
+                                        @onclick="() => Eliminar(estudiante)">
+                                    Eliminar
+                                </button>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!EstudiantesFiltrados.Any())
+                {
+                    <tr>
+                        <td colspan="7"
+                            class="text-center text-secondary py-4">
+                            No se encontraron estudiantes.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="text-secondary">
+        Mostrando @EstudiantesFiltrados.Count()
+        de @estudiantes.Count estudiantes.
+    </div>
+
 </div>
+
+@code {
+
+    private List<StudentModel> estudiantes = new();
+
+    private StudentModel formulario = new();
+
+    private bool mostrarFormulario;
+    private bool editando;
+    private bool procesando;
+
+    private string busqueda = "";
+    private string mensaje = "";
+    private string error = "";
+
+    private IEnumerable<StudentModel> EstudiantesFiltrados =>
+        estudiantes.Where(x =>
+            string.IsNullOrWhiteSpace(busqueda)
+            || $"{x.Name} {x.Lastname} {x.Email} {x.PhoneNumber}"
+                .Contains(busqueda.Trim(),
+                    StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync() { await Actualizar();
+    }
+
+    private async Task CargarEstudiantes()
+    {
+        estudiantes = await StudentService.GetAllAsync();
+    }
+
+    private async Task Actualizar()
+    {
+        procesando = true;
+        error = "";
+
+        try
+        {
+            await CargarEstudiantes();
+        }
+        catch (Exception ex)
+        {
+            error = "Error al cargar estudiantes: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private void Nuevo()
+    {
+        formulario = new StudentModel();
+
+        editando = false;
+        mostrarFormulario = true;
+
+        mensaje = "";
+        error = "";
+    }
+
+    private void Editar(StudentModel estudiante)
+    {
+        formulario = new StudentModel
+        {
+            StudentId = estudiante.StudentId,
+            Name = estudiante.Name,
+            Lastname = estudiante.Lastname,
+            Email = estudiante.Email,
+            PhoneNumber = estudiante.PhoneNumber,
+            Address = estudiante.Address,
+            IsActive = estudiante.IsActive
+        };
+
+        editando = true;
+        mostrarFormulario = true;
+
+        mensaje = "";
+        error = "";
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        editando = false;
+        formulario = new StudentModel();
+        error = "";
+    }
+
+    private async Task Guardar()
+    {
+        procesando = true;
+        mensaje = "";
+        error = "";
+
+        try
+        {
+            if (editando)
+            {
+                await StudentService.UpdateAsync(formulario);
+
+                mensaje = "Estudiante actualizado correctamente.";
+            }
+            else
+            {
+                await StudentService.CreateAsync(formulario);
+
+                mensaje = "Estudiante registrado correctamente.";
+            }
+
+            mostrarFormulario = false;
+
+            await CargarEstudiantes();
+        }
+        catch (Exception ex)
+        {
+            error = "Error: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private async Task Eliminar(StudentModel estudiante)
+    {
+        var confirmar = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Deseas eliminar a {estudiante.Name} {estudiante.Lastname}?");
+
+        if (!confirmar)
+            return;
+
+        procesando = true;
+        mensaje = "";
+        error = "";
+
+        try
+        {
+            await StudentService.DeleteAsync(
+                estudiante.StudentId);
+
+            mensaje = "Estudiante eliminado correctamente.";
+
+            mostrarFormulario = false;
+
+            await CargarEstudiantes();
+        }
+        catch (Exception ex)
+        {
+            error = "Error al eliminar: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+}
+

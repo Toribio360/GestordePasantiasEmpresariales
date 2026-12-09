@@ -1,12 +1,455 @@
 ﻿@page "/pasantias"
+@using GestordePasantiasEmpresariales.Frontend.Models
+@using GestordePasantiasEmpresariales.Frontend.Services
+@using Microsoft.JSInterop
+@inject InternshipApiService InternshipService
+@inject StudentApiService StudentService
+@inject IJSRuntime JS
 
 <PageTitle>Pasantias - SGPE</PageTitle>
 
-<h1>Gestion de pasantias</h1>
+<div class="dashboard-heading">
+    <div>
+        <h1>Gestion de pasantias</h1>
+        <p>Registro y administracion de pasantias empresariales.</p>
+    </div>
+
+    <button class="btn btn-primary"
+            disabled="@procesando"
+            @onclick="Nuevo">
+        + Nueva pasantia
+    </button>
+</div>
+
+<div class="module-stats">
+
+    <div class="stat-card blue-card">
+        <div class="stat-label">Total pasantias</div>
+        <div class="stat-number">@pasantias.Count</div>
+    </div>
+
+    <div class="stat-card green-card">
+        <div class="stat-label">Activas</div>
+        <div class="stat-number">
+            @pasantias.Count(x => x.IsActive)
+        </div>
+    </div>
+
+    <div class="stat-card purple-card">
+        <div class="stat-label">Inactivas</div>
+        <div class="stat-number">
+            @pasantias.Count(x => !x.IsActive)
+        </div>
+    </div>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert alert-success">@mensaje</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (mostrarFormulario)
+{
+    <div class="dashboard-panel">
+
+        <h4>
+            @(editando ? "Editar pasantia" : "Registrar pasantia")
+        </h4>
+
+        <EditForm Model="@formulario" OnValidSubmit="Guardar">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-6">
+                    <label class="form-label">Titulo *</label>
+
+                    <InputText class="form-control"
+                               @bind-Value="formulario.Title" />
+
+                    <ValidationMessage For="@(() => formulario.Title)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Estudiante *</label>
+
+                    <InputSelect class="form-select"
+                                 @bind-Value="formulario.StudentId">
+
+                        <option value="0">
+                            Seleccione un estudiante
+                        </option>
+
+                        @foreach (var estudiante in estudiantes)
+                        {
+                            <option value="@estudiante.StudentId">
+                                @estudiante.Name @estudiante.Lastname
+                            </option>
+                        }
+
+                    </InputSelect>
+
+                    <ValidationMessage For="@(() => formulario.StudentId)" />
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Descripcion</label>
+
+                    <InputTextArea class="form-control"
+                                   rows="3"
+                                   @bind-Value="formulario.Description" />
+
+                    <ValidationMessage For="@(() => formulario.Description)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Fecha de inicio *</label>
+
+                    <InputDate class="form-control"
+                               @bind-Value="formulario.StartDate" />
+
+                    <ValidationMessage For="@(() => formulario.StartDate)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Fecha de finalizacion</label>
+
+                    <InputDate class="form-control"
+                               @bind-Value="formulario.EndDate" />
+
+                    <ValidationMessage For="@(() => formulario.EndDate)" />
+                </div>
+
+                @if (editando)
+                {
+                    <div class="col-12">
+                        <div class="form-check">
+
+                            <InputCheckbox class="form-check-input"
+                                           @bind-Value="formulario.IsActive" />
+
+                            <label class="form-check-label">
+                                Pasantia activa
+                            </label>
+
+                        </div>
+                    </div>
+                }
+
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        disabled="@procesando">
+                    @(procesando ? "Guardando..." : "Guardar pasantia")
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        disabled="@procesando"
+                        @onclick="Cancelar">
+                    Cancelar
+                </button>
+
+            </div>
+
+        </EditForm>
+
+    </div>
+}
 
 <div class="dashboard-panel">
-    <p>Modulo de administracion de pasantias empresariales.</p>
-    <div class="alert alert-info">
-        Modulo en desarrollo.
+
+    <div class="module-toolbar">
+
+        <h4 class="mb-0">Listado de pasantias</h4>
+
+        <div class="d-flex gap-2 flex-wrap">
+
+            <input class="form-control module-search"
+                   placeholder="Buscar pasantia..."
+                   @bind="busqueda"
+                   @bind:event="oninput" />
+
+            <button class="btn btn-outline-primary"
+                    disabled="@procesando"
+                    @onclick="Actualizar">
+                Actualizar
+            </button>
+
+        </div>
+
     </div>
+
+    @if (procesando)
+    {
+        <p class="text-secondary mt-3">
+            Procesando informacion...
+        </p>
+    }
+
+    <div class="table-responsive mt-3">
+
+        <table class="table table-hover align-middle sgpe-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Titulo</th>
+                    <th>Estudiante</th>
+                    <th>Inicio</th>
+                    <th>Finalizacion</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in PasantiasFiltradas)
+                {
+                    <tr>
+                        <td>@item.InternshipId</td>
+
+                        <td>
+                            <strong>@item.Title</strong>
+                            <small class="d-block text-secondary">
+                                @item.Description
+                            </small>
+                        </td>
+
+                        <td>@item.StudentName</td>
+
+                        <td>
+                            @(item.StartDate?.ToString("dd/MM/yyyy") ?? "-")
+                        </td>
+
+                        <td>
+                            @(item.EndDate?.ToString("dd/MM/yyyy") ?? "Sin definir")
+                        </td>
+
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="status-active">Activa</span>
+                            }
+                            else
+                            {
+                                <span class="status-inactive">Inactiva</span>
+                            }
+                        </td>
+
+                        <td>
+                            <div class="d-flex gap-2">
+
+                                <button class="btn btn-sm btn-outline-primary"
+                                        disabled="@procesando"
+                                        @onclick="() => Editar(item)">
+                                    Editar
+                                </button>
+
+                                <button class="btn btn-sm btn-outline-danger"
+                                        disabled="@procesando"
+                                        @onclick="() => Eliminar(item)">
+                                    Eliminar
+                                </button>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!PasantiasFiltradas.Any())
+                {
+                    <tr>
+                        <td colspan="7"
+                            class="text-center text-secondary py-4">
+                            No se encontraron pasantias.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="text-secondary">
+        Mostrando @PasantiasFiltradas.Count()
+        de @pasantias.Count pasantias.
+    </div>
+
 </div>
+
+@code {
+
+    private List<InternshipModel> pasantias = new();
+    private List<StudentModel> estudiantes = new();
+
+    private InternshipModel formulario = new();
+
+    private bool mostrarFormulario;
+    private bool editando;
+    private bool procesando;
+
+    private string busqueda = "";
+    private string mensaje = "";
+    private string error = "";
+
+    private IEnumerable<InternshipModel> PasantiasFiltradas =>
+        pasantias.Where(x =>
+            string.IsNullOrWhiteSpace(busqueda)
+            || $"{x.Title} {x.StudentName} {x.Description}"
+                .Contains(busqueda.Trim(),
+                    StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Actualizar();
+    }
+
+    private async Task CargarDatos()
+    {
+        pasantias = await InternshipService.GetAllAsync();
+        estudiantes = await StudentService.GetAllAsync();
+    }
+
+    private async Task Actualizar()
+    {
+        procesando = true;
+        error = "";
+
+        try
+        {
+            await CargarDatos();
+        }
+        catch (Exception ex)
+        {
+            error = "Error al cargar datos: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private void Nuevo()
+    {
+        formulario = new InternshipModel();
+
+        editando = false;
+        mostrarFormulario = true;
+
+        mensaje = "";
+        error = "";
+    }
+
+    private void Editar(InternshipModel item)
+    {
+        formulario = new InternshipModel
+        {
+            InternshipId = item.InternshipId,
+            Title = item.Title,
+            Description = item.Description,
+            StartDate = item.StartDate,
+            EndDate = item.EndDate,
+            StudentId = item.StudentId,
+            StudentName = item.StudentName,
+            IsActive = item.IsActive
+        };
+
+        editando = true;
+        mostrarFormulario = true;
+
+        mensaje = "";
+        error = "";
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        editando = false;
+        formulario = new InternshipModel();
+        error = "";
+    }
+
+    private async Task Guardar()
+    {
+        procesando = true;
+        mensaje = "";
+        error = "";
+
+        try
+        {
+            if (editando)
+            {
+                await InternshipService.UpdateAsync(formulario);
+
+                mensaje = "Pasantia actualizada correctamente.";
+            }
+            else
+            {
+                await InternshipService.CreateAsync(formulario);
+
+                mensaje = "Pasantia registrada correctamente.";
+            }
+
+            mostrarFormulario = false;
+
+            await CargarDatos();
+        }
+        catch (Exception ex)
+        {
+            error = "Error: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private async Task Eliminar(InternshipModel item)
+    {
+        var confirmar = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Deseas eliminar la pasantia {item.Title}?");
+
+        if (!confirmar)
+            return;
+
+        procesando = true;
+        mensaje = "";
+        error = "";
+
+        try
+        {
+            await InternshipService.DeleteAsync(item.InternshipId);
+
+            mensaje = "Pasantia eliminada correctamente.";
+
+            mostrarFormulario = false;
+
+            await CargarDatos();
+        }
+        catch (Exception ex)
+        {
+            error = "Error al eliminar: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+}
