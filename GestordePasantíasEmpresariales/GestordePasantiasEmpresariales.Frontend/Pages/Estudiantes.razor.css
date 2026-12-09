@@ -1,0 +1,35 @@
+﻿.module-stats {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+    margin-bottom: 25px;
+    width: 100%;
+}
+
+.module-stats > .stat-card {
+    width: 100% !important;
+    min-width: 0;
+    min-height: 135px;
+    margin: 0 !important;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.module-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.module-search {
+    width: 280px;
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    .module-stats {
+        grid-template-columns: 1fr !important;
+    }
+}
