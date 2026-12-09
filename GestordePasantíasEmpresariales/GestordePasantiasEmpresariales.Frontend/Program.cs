@@ -17,6 +17,9 @@ builder.Services.AddScoped<StudentApiService>();
 
 builder.Services.AddScoped<InternshipApiService>();
 
+builder.Services.AddScoped<SupervisorApiService>();
+
 await builder.Build().RunAsync();
+
 
 
