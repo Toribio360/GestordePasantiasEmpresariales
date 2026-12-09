@@ -1,10 +1,10 @@
 ﻿
 
 
-using GestordePasantiasEmpresariales.Domain.Entities;
-using GestordePasantiasEmpresariales.Domain.Repository;
-using GestordePasantiasEmpresariales.Infrastructure.Models;
+using GestordePasantiasEmpresariales.Application.Contract;
+using GestordePasantiasEmpresariales.Application.Dtos.Student;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace GestordePasantíasEmpresariales.Controllers
 {
@@ -12,126 +12,101 @@ namespace GestordePasantíasEmpresariales.Controllers
     [Route("api/[controller]")]
     public class StudentController : ControllerBase
     {
-        private readonly IStudentRepository _studentRepository;
+        private readonly IStudentService _studentService;
 
-        public StudentController(IStudentRepository studentRepository)
+        public StudentController(IStudentService studentService)
         {
-            _studentRepository = studentRepository;
+            _studentService = studentService;
         }
 
         // GET: api/Student
         [HttpGet]
         public async Task<ActionResult<IEnumerable<StudentResponseDto>>> GetAll()
         {
-            var students = await _studentRepository.GetAllAsync();
+            var students = await _studentService.GetAllAsync();
 
-            var response = students.Select(s => new StudentResponseDto
-            {
-                StudentId = s.StudentId,
-                Name = s.Name,
-                Lastname = s.Lastname,
-                Email = s.Email,
-                PhoneNumber = s.PhoneNumber,
-                Address = s.Address,
-                IsActive = s.IsActive
-            });
-
-            return Ok(response);
+            return Ok(students);
         }
 
         // GET: api/Student/1
         [HttpGet("{id}")]
         public async Task<ActionResult<StudentResponseDto>> GetById(int id)
         {
-            var student = await _studentRepository.GetByIdAsync(id);
+            var student = await _studentService.GetByIdAsync(id);
 
             if (student == null)
-                return NotFound();
+                return NotFound("El estudiante no existe.");
 
-            var response = new StudentResponseDto
-            {
-                StudentId = student.StudentId,
-                Name = student.Name,
-                Lastname = student.Lastname,
-                Email = student.Email,
-                PhoneNumber = student.PhoneNumber,
-                Address = student.Address,
-                IsActive = student.IsActive
-            };
-
-            return Ok(response);
+            return Ok(student);
         }
 
         // POST: api/Student
         [HttpPost]
         public async Task<ActionResult<StudentResponseDto>> Create(
-            CreateStudentDto dto)
+            [FromBody] CreateStudentDto dto)
         {
-            var student = new Student
+            try
             {
-                Name = dto.Name,
-                Lastname = dto.Lastname,
-                Email = dto.Email ?? string.Empty,
-                PhoneNumber = dto.PhoneNumber ?? string.Empty,
-                Address = dto.Address ?? string.Empty,
-                IsActive = true
-            };
+                var student = await _studentService.CreateAsync(dto);
 
-            await _studentRepository.AddAsync(student);
-
-            var response = new StudentResponseDto
+                return CreatedAtAction(
+                    nameof(GetById),
+                    new { id = student.StudentId },
+                    student
+                );
+            }
+            catch (ValidationException ex)
             {
-                StudentId = student.StudentId,
-                Name = student.Name,
-                Lastname = student.Lastname,
-                Email = student.Email,
-                PhoneNumber = student.PhoneNumber,
-                Address = student.Address,
-                IsActive = student.IsActive
-            };
-
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = student.StudentId },
-                response
-            );
+                return BadRequest(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // PUT: api/Student/1
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(
             int id,
-            UpdateStudentDto dto)
+            [FromBody] UpdateStudentDto dto)
         {
-            var existing = await _studentRepository.GetByIdAsync(id);
+            try
+            {
+                var updated = await _studentService.UpdateAsync(id, dto);
 
-            if (existing == null)
-                return NotFound();
+                if (!updated)
+                    return NotFound("El estudiante no existe.");
 
-            existing.Name = dto.Name;
-            existing.Lastname = dto.Lastname;
-            existing.Email = dto.Email ?? string.Empty;
-            existing.PhoneNumber = dto.PhoneNumber ?? string.Empty;
-            existing.Address = dto.Address ?? string.Empty;
-            existing.IsActive = dto.IsActive;
-
-            await _studentRepository.UpdateAsync(existing);
-
-            return NoContent();
+                return NoContent();
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // DELETE: api/Student/1
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var existing = await _studentRepository.GetByIdAsync(id);
+            try
+            {
+                var deleted = await _studentService.DeleteAsync(id);
 
-            if (existing == null)
-                return NotFound();
+                if (!deleted)
+                    return NotFound("El estudiante no existe.");
 
-            await _studentRepository.DeleteAsync(id);
-
-            return NoContent();
+                return NoContent();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }
