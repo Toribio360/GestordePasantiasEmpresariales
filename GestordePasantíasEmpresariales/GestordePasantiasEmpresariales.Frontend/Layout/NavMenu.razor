@@ -1,0 +1,52 @@
+﻿<div class="sgpe-brand">
+    <div class="brand-logo">SG</div>
+    <div>
+        <strong>SGPE</strong>
+        <small>Gestion de Pasantias</small>
+    </div>
+</div>
+
+<button class="mobile-toggle" @onclick="ToggleMenu">
+    ☰ Menu
+</button>
+
+<nav class="sgpe-nav @(menuOpen ? "menu-open" : "")">
+
+    <div class="nav-heading">ADMINISTRACION</div>
+
+    <NavLink href="" Match="NavLinkMatch.All" class="sgpe-link">
+        <span>⌂</span> Inicio
+    </NavLink>
+
+    <NavLink href="estudiantes" class="sgpe-link">
+        <span>▣</span> Estudiantes
+    </NavLink>
+
+    <NavLink href="pasantias" class="sgpe-link">
+        <span>▤</span> Pasantias
+    </NavLink>
+
+    <NavLink href="supervisores" class="sgpe-link">
+        <span>♟</span> Supervisores
+    </NavLink>
+
+    <div class="nav-heading">SISTEMA</div>
+
+    <NavLink href="conexion" class="sgpe-link">
+        <span>⚙</span> Conexion API
+    </NavLink>
+
+</nav>
+
+<div class="sidebar-footer">
+    SGPE - Version 1.0
+</div>
+
+@code {
+    private bool menuOpen;
+
+    private void ToggleMenu()
+    {
+        menuOpen = !menuOpen;
+    }
+}

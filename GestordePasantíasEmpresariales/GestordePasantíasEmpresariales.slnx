@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="GestordePasantiasEmpresariales.Application/GestordePasantiasEmpresariales.Application.csproj" Id="08a300a9-8a2c-4314-b07f-fe15522008e0" />
+  <Project Path="GestordePasantiasEmpresariales.Domain/GestordePasantiasEmpresariales.Domain.csproj" />
+  <Project Path="GestordePasantiasEmpresariales.Frontend/GestordePasantiasEmpresariales.Frontend.csproj" />
+  <Project Path="GestordePasantiasEmpresariales.Infrastructure/GestordePasantiasEmpresariales.Infrastructure.csproj" />
+  <Project Path="GestordePasantíasEmpresariales/GestordePasantíasEmpresariales.csproj" />
+</Solution>

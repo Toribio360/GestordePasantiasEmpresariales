@@ -1,0 +1,483 @@
+﻿@attribute [Authorize(Roles = "Administrador")]
+@page "/supervisores"
+@using GestordePasantiasEmpresariales.Frontend.Models
+@using GestordePasantiasEmpresariales.Frontend.Services
+@using Microsoft.JSInterop
+@inject SupervisorApiService SupervisorService
+@inject IJSRuntime JS
+
+<PageTitle>Supervisores - SGPE</PageTitle>
+
+<div class="dashboard-heading">
+
+    <div>
+        <h1>Gestion de supervisores</h1>
+        <p>Registro y administracion de supervisores empresariales.</p>
+    </div>
+
+    <button class="btn btn-primary"
+            disabled="@procesando"
+            @onclick="Nuevo">
+        + Nuevo supervisor
+    </button>
+
+</div>
+
+<div class="module-stats">
+
+    <div class="stat-card blue-card">
+        <div class="stat-label">Total supervisores</div>
+        <div class="stat-number">@supervisores.Count</div>
+    </div>
+
+    <div class="stat-card green-card">
+        <div class="stat-label">Activos</div>
+        <div class="stat-number">
+            @supervisores.Count(x => x.IsActive)
+        </div>
+    </div>
+
+    <div class="stat-card purple-card">
+        <div class="stat-label">Inactivos</div>
+        <div class="stat-number">
+            @supervisores.Count(x => !x.IsActive)
+        </div>
+    </div>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert alert-success">@mensaje</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (mostrarFormulario)
+{
+    <div class="dashboard-panel">
+
+        <h4>
+            @(editando ? "Editar supervisor" : "Registrar supervisor")
+        </h4>
+
+        <EditForm Model="@formulario" OnValidSubmit="Guardar">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-6">
+                    <label class="form-label">Nombre *</label>
+
+                    <InputText class="form-control"
+                               @bind-Value="formulario.Name" />
+
+                    <ValidationMessage For="@(() => formulario.Name)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Apellido *</label>
+
+                    <InputText class="form-control"
+                               @bind-Value="formulario.Lastname" />
+
+                    <ValidationMessage For="@(() => formulario.Lastname)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Correo electronico *</label>
+
+                    <InputText type="email"
+                               class="form-control"
+                               @bind-Value="formulario.Email" />
+
+                    <ValidationMessage For="@(() => formulario.Email)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Telefono *</label>
+
+                    <InputText class="form-control"
+                               @bind-Value="formulario.PhoneNumber" />
+
+                    <ValidationMessage For="@(() => formulario.PhoneNumber)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Cargo *</label>
+
+                    <InputText class="form-control"
+                               @bind-Value="formulario.Position" />
+
+                    <ValidationMessage For="@(() => formulario.Position)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">ID de empresa *</label>
+
+                    <InputNumber class="form-control"
+                                 min="1"
+                                 @bind-Value="formulario.CompanyId" />
+
+                    <ValidationMessage For="@(() => formulario.CompanyId)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Fecha de contratacion *
+                    </label>
+
+                    <InputDate class="form-control"
+                               @bind-Value="formulario.HireDate" />
+
+                    <ValidationMessage For="@(() => formulario.HireDate)" />
+                </div>
+
+                @if (editando)
+                {
+                    <div class="col-12">
+                        <div class="form-check">
+
+                            <InputCheckbox class="form-check-input"
+                                           @bind-Value="formulario.IsActive" />
+
+                            <label class="form-check-label">
+                                Supervisor activo
+                            </label>
+
+                        </div>
+                    </div>
+                }
+
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        disabled="@procesando">
+
+                    @(procesando ? "Guardando..." : "Guardar supervisor")
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        disabled="@procesando"
+                        @onclick="Cancelar">
+
+                    Cancelar
+
+                </button>
+
+            </div>
+
+        </EditForm>
+
+    </div>
+}
+
+<div class="dashboard-panel">
+
+    <div class="module-toolbar">
+
+        <h4 class="mb-0">Listado de supervisores</h4>
+
+        <div class="d-flex gap-2 flex-wrap">
+
+            <input class="form-control module-search"
+                   placeholder="Buscar supervisor..."
+                   @bind="busqueda"
+                   @bind:event="oninput" />
+
+            <button class="btn btn-outline-primary"
+                    disabled="@procesando"
+                    @onclick="Actualizar">
+                Actualizar
+            </button>
+
+        </div>
+
+    </div>
+
+    @if (procesando)
+    {
+        <p class="text-secondary mt-3">
+            Procesando informacion...
+        </p>
+    }
+
+    <div class="table-responsive mt-3">
+
+        <table class="table table-hover align-middle sgpe-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre completo</th>
+                    <th>Correo</th>
+                    <th>Telefono</th>
+                    <th>Cargo</th>
+                    <th>Empresa</th>
+                    <th>Contratacion</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in SupervisoresFiltrados)
+                {
+                    <tr>
+
+                        <td>@item.SupervisorId</td>
+
+                        <td>
+                            <strong>
+                                @item.Name @item.Lastname
+                            </strong>
+                        </td>
+
+                        <td>@item.Email</td>
+
+                        <td>@item.PhoneNumber</td>
+
+                        <td>@item.Position</td>
+
+                        <td>@item.CompanyId</td>
+
+                        <td>
+                            @(item.HireDate?.ToString("dd/MM/yyyy") ?? "-")
+                        </td>
+
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="status-active">
+                                    Activo
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="status-inactive">
+                                    Inactivo
+                                </span>
+                            }
+                        </td>
+
+                        <td>
+
+                            <div class="d-flex gap-2">
+
+                                <button class="btn btn-sm btn-outline-primary"
+                                        disabled="@procesando"
+                                        @onclick="() => Editar(item)">
+                                    Editar
+                                </button>
+
+                                <button class="btn btn-sm btn-outline-danger"
+                                        disabled="@procesando"
+                                        @onclick="() => Eliminar(item)">
+                                    Eliminar
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!SupervisoresFiltrados.Any())
+                {
+                    <tr>
+                        <td colspan="9"
+                            class="text-center text-secondary py-4">
+
+                            No se encontraron supervisores.
+
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="text-secondary">
+
+        Mostrando @SupervisoresFiltrados.Count()
+        de @supervisores.Count supervisores.
+
+    </div>
+
+</div>
+
+@code {
+
+    private List<SupervisorModel> supervisores = new();
+
+    private SupervisorModel formulario = new();
+
+    private bool mostrarFormulario;
+    private bool editando;
+    private bool procesando;
+
+    private string busqueda = "";
+    private string mensaje = "";
+    private string error = "";
+
+    private IEnumerable<SupervisorModel> SupervisoresFiltrados =>
+        supervisores.Where(x =>
+            string.IsNullOrWhiteSpace(busqueda)
+            || $"{x.Name} {x.Lastname} {x.Email} {x.Position} {x.PhoneNumber}"
+                .Contains(busqueda.Trim(),
+                    StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Actualizar();
+    }
+
+    private async Task CargarSupervisores()
+    {
+        supervisores = await SupervisorService.GetAllAsync();
+    }
+
+    private async Task Actualizar()
+    {
+        procesando = true;
+        error = "";
+
+        try
+        {
+            await CargarSupervisores();
+        }
+        catch (Exception ex)
+        {
+            error = "Error al cargar supervisores: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private void Nuevo()
+    {
+        formulario = new SupervisorModel();
+
+        editando = false;
+        mostrarFormulario = true;
+
+        mensaje = "";
+        error = "";
+    }
+
+    private void Editar(SupervisorModel item)
+    {
+        formulario = new SupervisorModel
+        {
+            SupervisorId = item.SupervisorId,
+            Name = item.Name,
+            Lastname = item.Lastname,
+            Email = item.Email,
+            PhoneNumber = item.PhoneNumber,
+            CompanyId = item.CompanyId,
+            Position = item.Position,
+            HireDate = item.HireDate,
+            IsActive = item.IsActive
+        };
+
+        editando = true;
+        mostrarFormulario = true;
+
+        mensaje = "";
+        error = "";
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        editando = false;
+        formulario = new SupervisorModel();
+        error = "";
+    }
+
+    private async Task Guardar()
+    {
+        procesando = true;
+        mensaje = "";
+        error = "";
+
+        try
+        {
+            if (editando)
+            {
+                await SupervisorService.UpdateAsync(formulario);
+
+                mensaje = "Supervisor actualizado correctamente.";
+            }
+            else
+            {
+                await SupervisorService.CreateAsync(formulario);
+
+                mensaje = "Supervisor registrado correctamente.";
+            }
+
+            mostrarFormulario = false;
+
+            await CargarSupervisores();
+        }
+        catch (Exception ex)
+        {
+            error = "Error: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private async Task Eliminar(SupervisorModel item)
+    {
+        var confirmar = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Deseas eliminar al supervisor {item.Name} {item.Lastname}?");
+
+        if (!confirmar)
+            return;
+
+        procesando = true;
+        mensaje = "";
+        error = "";
+
+        try
+        {
+            await SupervisorService.DeleteAsync(item.SupervisorId);
+
+            mensaje = "Supervisor eliminado correctamente.";
+
+            mostrarFormulario = false;
+
+            await CargarSupervisores();
+        }
+        catch (Exception ex)
+        {
+            error = "Error al eliminar: " + ex.Message;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+}
+

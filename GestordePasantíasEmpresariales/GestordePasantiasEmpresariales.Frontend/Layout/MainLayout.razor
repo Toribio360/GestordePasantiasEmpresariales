@@ -1,0 +1,68 @@
+﻿@inherits LayoutComponentBase
+
+@inject AuthApiService AuthService
+@inject NavigationManager Navigation
+
+<div class="sgpe-shell">
+
+    <aside class="sgpe-sidebar">
+        <NavMenu />
+    </aside>
+
+    <main class="sgpe-main">
+
+        <header class="sgpe-header">
+
+            <div>
+                <strong>Gestor de Pasantías Empresariales</strong>
+                <small>Sistema de gestión administrativa</small>
+            </div>
+
+            <AuthorizeView>
+
+                <Authorized>
+
+                    <div class="admin-profile">
+
+                        <div class="admin-avatar">A</div>
+
+                        <div class="admin-information">
+                            <span>@context.User.Identity?.Name</span>
+                            <small>Administrador</small>
+                        </div>
+
+                        <button class="logout-button"
+                                @onclick="Logout">
+                            Cerrar sesión
+                        </button>
+
+                    </div>
+
+                </Authorized>
+
+            </AuthorizeView>
+
+        </header>
+
+        <article class="sgpe-content">
+            @Body
+        </article>
+
+        <footer class="sgpe-footer">
+            Gestor de Pasantías Empresariales |
+            Proyecto Final - .NET 8
+        </footer>
+
+    </main>
+
+</div>
+
+@code {
+
+    private void Logout()
+    {
+        AuthService.Logout();
+
+        Navigation.NavigateTo("/login", replace: true);
+    }
+}
