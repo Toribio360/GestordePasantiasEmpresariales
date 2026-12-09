@@ -1,0 +1,58 @@
+﻿@page "/conexion"
+@inject HttpClient Http
+
+<PageTitle>Prueba de conexion</PageTitle>
+
+<h3>Prueba de conexion con la API</h3>
+
+<p>Gestor de Pasantias Empresariales</p>
+
+<button class="btn btn-primary" @onclick="ProbarConexion">
+    Probar conexion
+</button>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="@claseAlerta mt-3">
+        @mensaje
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(resultado))
+{
+    <h5 class="mt-4">Datos recibidos:</h5>
+    <pre class="bg-light border p-3">@resultado</pre>
+}
+
+@code {
+    private string mensaje = "";
+    private string resultado = "";
+    private string claseAlerta = "";
+
+    private async Task ProbarConexion()
+    {
+        resultado = "";
+
+        try
+        {
+            var response = await Http.GetAsync("api/Student");
+
+            if (response.IsSuccessStatusCode)
+            {
+                resultado = await response.Content.ReadAsStringAsync();
+                mensaje = "Conexion exitosa con la Web API.";
+                claseAlerta = "alert alert-success";
+            }
+            else
+            {
+                mensaje = $"Error HTTP: {response.StatusCode}";
+                claseAlerta = "alert alert-danger";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensaje = $"Error de conexion: {ex.Message}";
+            claseAlerta = "alert alert-danger";
+        }
+    }
+}
