@@ -75,3 +75,51 @@ main {
         padding-right: 1.5rem !important;
     }
 }
+
+/* SGPE Authentication */
+
+.admin-information {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.admin-information span {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-information small {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.logout-button {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: 10px;
+    transition: background 0.2s;
+}
+
+.logout-button:hover {
+    background: #fee2e2;
+}
+
+@media (max-width: 768px) {
+
+    .admin-information {
+        display: none;
+    }
+
+    .logout-button {
+        margin-left: 0;
+        padding: 8px;
+    }
+}
+

@@ -1,4 +1,5 @@
-﻿@page "/supervisores"
+﻿@attribute [Authorize(Roles = "Administrador")]
+@page "/supervisores"
 @using GestordePasantiasEmpresariales.Frontend.Models
 @using GestordePasantiasEmpresariales.Frontend.Services
 @using Microsoft.JSInterop
@@ -479,3 +480,4 @@
         }
     }
 }
+

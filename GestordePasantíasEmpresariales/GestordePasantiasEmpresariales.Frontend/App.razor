@@ -1,12 +1,62 @@
-﻿<Router AppAssembly="@typeof(App).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
-    </Found>
-    <NotFound>
-        <PageTitle>Not found</PageTitle>
-        <LayoutView Layout="@typeof(MainLayout)">
-            <p role="alert">Sorry, there's nothing at this address.</p>
-        </LayoutView>
-    </NotFound>
-</Router>
+﻿<CascadingAuthenticationState>
+
+    <Router AppAssembly="@typeof(App).Assembly">
+
+        <Found Context="routeData">
+
+            <AuthorizeRouteView
+                RouteData="@routeData"
+                DefaultLayout="@typeof(MainLayout)">
+
+                <NotAuthorized Context="authContext">
+
+                    @if (authContext.User.Identity?.IsAuthenticated != true)
+                    {
+                        <RedirectToLogin />
+                    }
+                    else
+                    {
+                        <p role="alert">
+                            No tienes permisos para acceder.
+                        </p>
+                    }
+
+                </NotAuthorized>
+
+                <Authorizing>
+                    <p>Verificando sesión...</p>
+                </Authorizing>
+
+            </AuthorizeRouteView>
+
+            <FocusOnNavigate
+                RouteData="@routeData"
+                Selector="h1" />
+
+        </Found>
+
+        <NotFound>
+
+            <PageTitle>Página no encontrada</PageTitle>
+
+            <AuthorizeView>
+
+                <Authorized>
+                    <LayoutView Layout="@typeof(MainLayout)">
+                        <p role="alert">
+                            La página solicitada no existe.
+                        </p>
+                    </LayoutView>
+                </Authorized>
+
+                <NotAuthorized>
+                    <RedirectToLogin />
+                </NotAuthorized>
+
+            </AuthorizeView>
+
+        </NotFound>
+
+    </Router>
+
+</CascadingAuthenticationState>

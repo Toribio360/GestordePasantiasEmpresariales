@@ -18,8 +18,43 @@ namespace GestordePasantiasEmpresariales.Infrastructure.Context
 
         public DbSet<Supervisor> Supervisors { get; set; }
 
+        public DbSet<User> Users { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.ToTable("Users");
+
+                entity.HasKey(u => u.UserId);
+
+                entity.Property(u => u.Name)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(u => u.Email)
+                    .IsRequired()
+                    .HasMaxLength(150);
+
+                entity.HasIndex(u => u.Email)
+                    .IsUnique();
+
+                entity.Property(u => u.PasswordHash)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.Property(u => u.Role)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.Property(u => u.CreatedAt)
+                    .IsRequired();
+
+                entity.Property(u => u.IsActive)
+                    .IsRequired();
+            });
+
             base.OnModelCreating(modelBuilder);
 
             // Configuración de Students
@@ -89,3 +124,4 @@ namespace GestordePasantiasEmpresariales.Infrastructure.Context
         }
     }
 }
+
