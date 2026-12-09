@@ -1,16 +1,34 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
+
+<div class="sgpe-shell">
+
+    <aside class="sgpe-sidebar">
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+    <main class="sgpe-main">
 
-        <article class="content px-4">
+        <header class="sgpe-header">
+            <div>
+                <strong>Gestor de Pasantias Empresariales</strong>
+                <small>Sistema de gestion administrativa</small>
+            </div>
+
+            <div class="admin-profile">
+                <div class="admin-avatar">A</div>
+                <span>Administrador</span>
+            </div>
+        </header>
+
+        <article class="sgpe-content">
             @Body
         </article>
+
+        <footer class="sgpe-footer">
+            Gestor de Pasantias Empresariales |
+            Proyecto Final - .NET 8
+        </footer>
+
     </main>
+
 </div>

@@ -1,7 +1,176 @@
 ﻿@page "/"
+@using System.Text.Json
+@using System.Net.Http.Json
+@inject HttpClient Http
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Panel administrativo - SGPE</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="dashboard-heading">
+    <div>
+        <h1>Panel administrativo</h1>
+        <p>Bienvenido al Gestor de Pasantias Empresariales.</p>
+    </div>
 
-Welcome to your new app.
+    <button class="btn btn-primary"
+            disabled="@cargando"
+            @onclick="CargarEstadisticas">
+        Actualizar datos
+    </button>
+</div>
+
+@if (cargando)
+{
+    <div class="alert alert-info">
+        Cargando informacion del sistema...
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+<div class="stats-grid">
+
+    <div class="stat-card blue-card">
+        <div class="stat-icon">▣</div>
+        <div class="stat-number">@Mostrar(totalEstudiantes)</div>
+        <div class="stat-label">Estudiantes registrados</div>
+    </div>
+
+    <div class="stat-card green-card">
+        <div class="stat-icon">▤</div>
+        <div class="stat-number">@Mostrar(totalPasantias)</div>
+        <div class="stat-label">Pasantias registradas</div>
+    </div>
+
+    <div class="stat-card purple-card">
+        <div class="stat-icon">♟</div>
+        <div class="stat-number">@Mostrar(totalSupervisores)</div>
+        <div class="stat-label">Supervisores registrados</div>
+    </div>
+
+    <div class="stat-card cyan-card">
+        <div class="stat-icon">✓</div>
+        <div class="stat-number">@Mostrar(estudiantesActivos)</div>
+        <div class="stat-label">Estudiantes activos</div>
+    </div>
+
+</div>
+
+<div class="dashboard-panel">
+
+    <h4>Accesos rapidos</h4>
+    <p>Selecciona el modulo que deseas administrar.</p>
+
+    <div class="quick-grid">
+
+        <a href="estudiantes" class="quick-link">
+            <strong>Estudiantes</strong>
+            <small>Gestionar registros de estudiantes</small>
+        </a>
+
+        <a href="pasantias" class="quick-link">
+            <strong>Pasantias</strong>
+            <small>Administrar pasantias empresariales</small>
+        </a>
+
+        <a href="supervisores" class="quick-link">
+            <strong>Supervisores</strong>
+            <small>Gestionar supervisores</small>
+        </a>
+
+    </div>
+
+</div>
+
+<div class="dashboard-panel">
+    <h4>Estado del sistema</h4>
+
+    @if (conexionActiva)
+    {
+        <div class="system-online">
+            ● Comunicacion con la API operativa
+        </div>
+    }
+    else
+    {
+        <div class="text-secondary">
+            Conexion pendiente de verificar
+        </div>
+    }
+
+    <p class="mt-3 mb-0">
+        ASP.NET Core Web API | Blazor WebAssembly |
+        SQL Server | Entity Framework Core
+    </p>
+</div>
+
+@code {
+    private int? totalEstudiantes;
+    private int? totalPasantias;
+    private int? totalSupervisores;
+    private int? estudiantesActivos;
+
+    private bool cargando;
+    private bool conexionActiva;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarEstadisticas();
+    }
+
+    private string Mostrar(int? cantidad)
+    {
+        return cantidad?.ToString() ?? "--";
+    }
+
+    private async Task CargarEstadisticas()
+    {
+        cargando = true;
+        error = "";
+        conexionActiva = false;
+
+        totalEstudiantes = null;
+        totalPasantias = null;
+        totalSupervisores = null;
+        estudiantesActivos = null;
+
+        try
+        {
+            var estudiantes = await Http
+                .GetFromJsonAsync<JsonElement>("api/Student");
+
+            totalEstudiantes = estudiantes.GetArrayLength();
+
+            estudiantesActivos = estudiantes
+                .EnumerateArray()
+                .Count(e =>
+                    e.TryGetProperty("isActive", out var activo)
+                    && activo.ValueKind == JsonValueKind.True);
+
+            var pasantias = await Http
+                .GetFromJsonAsync<JsonElement>("api/Internship");
+
+            totalPasantias = pasantias.GetArrayLength();
+
+            var supervisores = await Http
+                .GetFromJsonAsync<JsonElement>("api/Supervisor");
+
+            totalSupervisores = supervisores.GetArrayLength();
+
+            conexionActiva = true;
+        }
+        catch (Exception ex)
+        {
+            error = "Error al consultar la API: " + ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}

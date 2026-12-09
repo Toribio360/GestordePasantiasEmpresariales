@@ -1,39 +1,52 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">GestordePasantiasEmpresariales.Frontend</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+﻿<div class="sgpe-brand">
+    <div class="brand-logo">SG</div>
+    <div>
+        <strong>SGPE</strong>
+        <small>Gestion de Pasantias</small>
     </div>
 </div>
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-    </nav>
+<button class="mobile-toggle" @onclick="ToggleMenu">
+    ☰ Menu
+</button>
+
+<nav class="sgpe-nav @(menuOpen ? "menu-open" : "")">
+
+    <div class="nav-heading">ADMINISTRACION</div>
+
+    <NavLink href="" Match="NavLinkMatch.All" class="sgpe-link">
+        <span>⌂</span> Inicio
+    </NavLink>
+
+    <NavLink href="estudiantes" class="sgpe-link">
+        <span>▣</span> Estudiantes
+    </NavLink>
+
+    <NavLink href="pasantias" class="sgpe-link">
+        <span>▤</span> Pasantias
+    </NavLink>
+
+    <NavLink href="supervisores" class="sgpe-link">
+        <span>♟</span> Supervisores
+    </NavLink>
+
+    <div class="nav-heading">SISTEMA</div>
+
+    <NavLink href="conexion" class="sgpe-link">
+        <span>⚙</span> Conexion API
+    </NavLink>
+
+</nav>
+
+<div class="sidebar-footer">
+    SGPE - Version 1.0
 </div>
 
 @code {
-    private bool collapseNavMenu = true;
+    private bool menuOpen;
 
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
-    private void ToggleNavMenu()
+    private void ToggleMenu()
     {
-        collapseNavMenu = !collapseNavMenu;
+        menuOpen = !menuOpen;
     }
 }
