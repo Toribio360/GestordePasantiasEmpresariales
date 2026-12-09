@@ -1,4 +1,5 @@
-﻿@page "/pasantias"
+﻿@attribute [Authorize(Roles = "Administrador")]
+@page "/pasantias"
 @using GestordePasantiasEmpresariales.Frontend.Models
 @using GestordePasantiasEmpresariales.Frontend.Services
 @using Microsoft.JSInterop
@@ -453,3 +454,4 @@
         }
     }
 }
+
